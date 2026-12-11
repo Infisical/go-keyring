@@ -101,17 +101,16 @@ func (k encryptedFileKeychain) Delete(service, key string) error {
 	return os.Remove(filename)
 }
 
-// ExpandTilde will expand tilde (~/ or ~\ depending on OS) for the user home directory.
+// ExpandTilde will expand a leading ~/ (or ~\ on Windows) to the user home directory.
 func ExpandTilde(dir string) (string, error) {
-	if strings.HasPrefix(dir, tildePrefix) {
-		homeDir, err := os.UserHomeDir()
-		if err != nil {
-			return "", err
-		}
-		dir = strings.Replace(dir, "~", homeDir, 1)
-		// debugf("Expanded file dir to %s", dir)
+	if !strings.HasPrefix(dir, "~/") && !strings.HasPrefix(dir, tildePrefix) {
+		return dir, nil
 	}
-	return dir, nil
+	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(homeDir, dir[len(tildePrefix):]), nil
 }
 
 var filenameEscape = func(s string) string {
